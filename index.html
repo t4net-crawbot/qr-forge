@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Forge — Free QR Code Generator</title>
+<meta name="description" content="Generate QR codes instantly. Free, private, no tracking. Works offline.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f1117;--surface:#1a1d27;--surface2:#242836;--border:#2e3348;--text:#e4e6f0;--muted:#8b8fa3;--accent:#6c5ce7;--accent2:#a29bfe;--green:#00b894;--red:#e74c3c}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;font-weight:700}
+header h1 span{color:var(--accent2)}
+header p{color:var(--muted);font-size:13px;flex:1;min-width:200px}
+.badge{background:var(--green);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600}
+main{display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:1100px;margin:24px auto;padding:0 24px}
+@media(max-width:768px){main{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card h2{font-size:15px;margin-bottom:16px;color:var(--accent2)}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+textarea,input[type=text],input[type=number],input[type=color],select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:14px;font-family:inherit;outline:none;transition:border .2s}
+textarea:focus,input:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:80px}
+.row{display:flex;gap:12px;margin-bottom:14px}
+.row>div{flex:1}
+.field{margin-bottom:14px}
+.colors{display:flex;gap:8px;align-items:center}
+.colors input[type=color]{width:48px;height:36px;padding:2px;cursor:pointer}
+.colors span{font-size:12px;color:var(--muted)}
+#qr-preview{text-align:center;padding:20px 0}
+#qr-preview canvas{border-radius:8px;max-width:100%}
+#qr-preview .placeholder{color:var(--muted);padding:60px 20px;border:2px dashed var(--border);border-radius:8px}
+.actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button{padding:10px 18px;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent)}
+.size-presets{display:flex;gap:8px;margin-bottom:14px}
+.size-presets button{padding:6px 14px;font-size:12px}
+.size-presets button.active{background:var(--accent);color:#fff}
+.info{font-size:11px;color:var(--muted);margin-top:4px}
+footer{text-align:center;padding:32px;color:var(--muted);font-size:12px}
+footer a{color:var(--accent2);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ <span>QR Forge</span></h1>
+<p>Free QR code generator. No tracking. Works offline.</p>
+<span class="badge">PRIVATE</span>
+</header>
+<main>
+<div class="card">
+<h2>Content</h2>
+<div class="field">
+<label>QR Content</label>
+<textarea id="content" placeholder="Enter URL, text, email, phone, WiFi config...">https://github.com/t4net-crawbot</textarea>
+</div>
+<div class="row">
+<div class="field">
+<label>Error Correction</label>
+<select id="ecLevel">
+<option value="L">Low (7%)</option>
+<option value="M" selected>Medium (15%)</option>
+<option value="Q">Quartile (25%)</option>
+<option value="H">High (30%)</option>
+</select>
+</div>
+<div class="field">
+<label>Module Size (px)</label>
+<input type="number" id="moduleSize" value="8" min="2" max="20">
+</div>
+</div>
+<div class="size-presets">
+<button onclick="setSize(4)">Small</button>
+<button onclick="setSize(8)" class="active">Medium</button>
+<button onclick="setSize(12)">Large</button>
+<button onclick="setSize(16)">XL</button>
+</div>
+<div class="row">
+<div class="field">
+<label>Foreground</label>
+<div class="colors">
+<input type="color" id="fgColor" value="#000000">
+<span id="fgHex">#000000</span>
+</div>
+</div>
+<div class="field">
+<label>Background</label>
+<div class="colors">
+<input type="color" id="bgColor" value="#FFFFFF">
+<span id="bgHex">#FFFFFF</span>
+</div>
+</div>
+</div>
+<div class="field">
+<label>Output Format</label>
+<select id="format">
+<option value="png">PNG</option>
+<option value="svg">SVG</option>
+</select>
+</div>
+</div>
+<div class="card">
+<h2>Preview</h2>
+<div id="qr-preview">
+<div class="placeholder">Enter content to generate QR code</div>
+</div>
+<div class="actions">
+<button class="btn-primary" onclick="download()">⬇ Download</button>
+<button class="btn-secondary" onclick="copyImage()">📋 Copy Image</button>
+<button class="btn-secondary" onclick="shareLink()">🔗 Share Link</button>
+</div>
+<p class="info">Everything runs in your browser. No data is sent anywhere.</p>
+</div>
+</main>
+<footer>
+Built by <a href="https://github.com/t4net-crawbot">t4net-crawbot</a> · 
+Zero dependencies · No tracking · <a href="https://github.com/t4net-crawbot/qr-forge">Source on GitHub</a>
+</footer>
+<script>
+// Minimal QR code generator (numeric, alphanumeric, byte mode)
+const QR=(()=>{
+// Galois Field GF(256) with primitive polynomial x^8+x^4+x^3+x^2+1 (0x11d)
+const EXP=new Uint8Array(512),LOG=new Uint8Array(256);
+(function(){let x=1;for(let i=0;i<255;i++){EXP[i]=EXP[i+255]=x;LOG[x]=i;x<<=1;if(x&256)x^=285}})();
+
+// Reed-Solomon
+function rsGenPoly(n){let g=[1];for(let i=0;i<n;i++){let ng=new Array(g.length+1).fill(0);for(let j=0;j<g.length;j++){ng[j]^=EXP[(LOG[g[j]]+i)%255];ng[j+1]^=g[j]}g=ng}return g}
+function rsEncode(data,nsym){const gen=rsGenPoly(nsym);const out=new Uint8Array(data.length+nsym);out.set(data);for(let i=0;i<data.length;i++){const c=out[i];if(c)for(let j=0;j<gen.length;j++)out[i+j]^=EXP[(LOG[c]+LOG[gen[j]])%255];else out[i]=0}out.set(data);for(let i=0;i<data.length;i++){const c=out[i];if(c)for(let j=0;j<gen.length;j++)out[i+j]^=EXP[(LOG[c]+LOG[gen[j]])%255]}}return out}
+
+// QR encoding tables
+const CAPACITIES={1:{L:17,M:14,Q:11,H:7},2:{L:32,M:26,Q:20,H:14},3:{L:53,M:42,Q:32,H:24},4:{L:78,M:62,Q:46,H:34},5:{L:106,M:84,Q:60,H:44},6:{L:134,M:106,Q:74,H:58},7:{L:154,M:122,Q:86,H:64},8:{L:192,M:152,Q:108,H:84},9:{L:230,M:180,Q:130,H:102},10:{L:271,M:213,Q:151,H:119}};
+const EC_CODEWORDS={1:{L:7,M:10,Q:13,H:17},2:{L:10,M:16,Q:22,H:28},3:{L:15,M:26,Q:18,H:22},4:{L:20,M:18,Q:26,H:16},5:{L:26,M:24,Q:18,H:22}};
+const EC_BLOCKS={1:{L:[1,19],M:[1,16],Q:[1,13],H:[1,9]},2:{L:[1,34],M:[1,28],Q:[1,22],H:[1,16]},3:{L:[1,55],M:[1,44],Q:[2,17],H:[2,13]},4:{L:[1,80],M:[2,32],Q:[2,24],H:[4,9]},5:{L:[1,108],M:[2,43],Q:[2,15,2,16],H:[2,11,2,12]}};
+
+function utf8Encode(str){const e=new TextEncoder();return e.encode(str)}
+
+function getVersion(dataLen,ec){
+for(let v=1;v<=5;v++){if(CAPACITIES[v][ec]>=dataLen+2)return v}return null}
+
+function encodeData(text,version,ec){
+const bytes=utf8Encode(text);
+const cap=CAPACITIES[version][ec];
+if(bytes.length>cap-2)return null;
+const bits=[];
+// Mode: byte (0100)
+bits.push(0,1,0,0);
+// Char count (8 bits for byte mode v1-9)
+const ccb=version<=9?8:16;
+for(let i=ccb-1;i>=0;i--)bits.push((bytes.length>>i)&1);
+// Data
+for(const b of bytes)for(let i=7;i>=0;i--)bits.push((b>>i)&1);
+// Terminator
+const totalBits=cap*8;
+while(bits.length<totalBits&&bits.length<totalBits)bits.push(0);
+// Pad to byte boundary
+while(bits.length%8)bits.push(0);
+// Pad bytes
+let padBytes=[0xEC,0x11];
+let pi=0;
+const dataBytes=[];
+for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=(b<<1)|(bits[i+j]||0);dataBytes.push(b)}
+while(dataBytes.length<cap){dataBytes.push(padBytes[pi%2]);pi++}
+return new Uint8Array(dataBytes)}
+
+// Simplified QR matrix generation for v1-5
+function generateMatrix(text,ecLevel){
+const ecMap={L:0,M:1,Q:2,H:3};
+const ec=ecLevel;
+const bytes=utf8Encode(text);
+const version=getVersion(bytes.length,ec);
+if(!version)return null;
+const data=encodeData(text,version,ec);
+if(!data)return null;
+const size=version*4+17;
+const matrix=Array.from({length:size},()=>new Int8Array(size));// 0=unset,1=dark,2=light
+const reserved=Array.from({length:size},()=>new Uint8Array(size));
+
+// Finder patterns
+function drawFinder(row,col){
+for(let r=-1;r<=7;r++)for(let c=-1;c<=7;c++){
+const rr=row+r,cc=col+c;
+if(rr<0||rr>=size||cc<0||cc>=size)continue;
+if(r>=0&&r<=6&&c>=0&&c<=6){
+if(r===0||r===6||c===0||c===6||(r>=2&&r<=4&&c>=2&&c<=4)){
+matrix[rr][cc]=1}else{matrix[rr][cc]=2}}
+else{matrix[rr][cc]=2}
+reserved[rr][cc]=1}}
+drawFinder(0,0);drawFinder(0,size-7);drawFinder(size-7,0);
+
+// Timing patterns
+for(let i=8;i<size-8;i++){
+if(!reserved[6][i]){matrix[6][i]=(i%2===0)?1:2;reserved[6][i]=1}
+if(!reserved[i][6]){matrix[i][6]=(i%2===0)?1:2;reserved[i][6]=1}}
+
+// Dark module
+matrix[size-8][8]=1;reserved[size-8][8]=1;
+
+// Reserve format info areas
+for(let i=0;i<9;i++){reserved[8][i]=1;reserved[i][8]=1}
+for(let i=0;i<8;i++){reserved[8][size-1-i]=1;reserved[size-1-i][8]=1}
+
+// Alignment patterns for v2+
+if(version>=2){
+const alignPos={2:[6,18],3:[6,22],4:[6,26],5:[6,30]};
+const pos=alignPos[version];
+for(const r of pos)for(const c of pos){
+if(reserved[r][c])continue;
+for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+const rr=r+dr,cc=c+dc;
+if(Math.abs(dr)===2||Math.abs(dc)===2||(dr===0&&dc===0)){matrix[rr][cc]=1}
+else{matrix[rr][cc]=2}
+reserved[rr][cc]=1}}}
+
+// Place data bits (simplified - just place sequentially, skip reserved)
+// First, create the interleaved data codewords
+const blockInfo=EC_BLOCKS[version][ec];
+const blocks=[];
+let offset=0;
+for(let i=0;i<blockInfo.length;i+=2){
+const count=blockInfo[i],size=blockInfo[i+1];
+for(let b=0;b<count;b++){blocks.push(data.slice(offset,offset+size));offset+=size}}
+// Interleave
+const interleaved=[];
+const maxLen=Math.max(...blocks.map(b=>b.length));
+for(let i=0;i<maxLen;i++)for(const block of blocks)if(i<block.length)interleaved.push(block[i]);
+
+const allBits=[];
+for(const byte of interleaved)for(let i=7;i>=0;i--)allBits.push((byte>>i)&1);
+// Remainder bits
+if(version>=2)for(let i=0;i<7;i++)allBits.push(0);
+
+// Place bits in zigzag
+let bitIdx=0;
+for(let right=size-1;right>=0;right-=2){
+if(right===6)right=5;
+for(let vert=0;vert<size;vert++){
+for(let j=0;j<2;j++){
+const col=right-j;
+if(col<0)continue;
+const upward=((Math.floor((size-1-right+1)/2))%2===0);
+const row=upward?vert:(size-1-vert);
+if(reserved[row][col])continue;
+if(bitIdx<allBits.length){matrix[row][col]=allBits[bitIdx]?1:2}
+else{matrix[row][col]=2}
+bitIdx++}}}
+
+// Apply mask (mask 0: (row+col)%2==0)
+// Actually apply all 8 masks and pick best - simplified: use mask 0
+function applyMask(m){
+const copy=matrix.map(r=>new Int8Array(r));
+for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+if(reserved[r][c])continue;
+let invert=false;
+switch(m){
+case 0:invert=(r+c)%2===0;break;
+case 1:invert=r%2===0;break;
+case 2:invert=c%3===0;break;
+case 3:invert=(r+c)%3===0;break;
+case 4:invert=(Math.floor(r/2)+Math.floor(c/3))%2===0;break;
+case 5:invert=(r*c)%2+(r*c)%3===0;break;
+case 6:invert=((r*c)%2+(r*c)%3)%2===0;break;
+case 7:invert=((r+c)%2+(r*c)%3)%2===0;break}
+if(invert){copy[r][c]=(copy[r][c]===1)?2:1}}
+return copy}
+
+// Format info for mask 0
+const formatInfo={L:[0x77C4,0x72F3,0x7DAA,0x789D,0x662F,0x6318,0x6C41,0x6976],
+M:[0x5412,0x5125,0x5E7C,0x5B4B,0x45F9,0x40CE,0x4F97,0x4AA0],
+Q:[0x355F,0x3068,0x3F31,0x3A06,0x24B4,0x2183,0x2EDA,0x2BED],
+H:[0x1237,0x1695,0x11A4,0x1506,0x09E9,0x0D7B,0x0A8A,0x0E18]};
+const ecIdx=ecMap[ec];
+
+// Score mask patterns (simplified: just use mask 2)
+let bestMask=0,bestScore=Infinity;
+for(let m=0;m<8;m++){
+const masked=applyMask(m);
+let penalty=0;
+// Penalty 1: consecutive same-color modules in row
+for(let r=0;r<size;r++){let run=1;for(let c=1;c<size;c++){if(masked[r][c]===masked[r][c-1])run++;else{if(run>=5)penalty+=run-2;run=1}}if(run>=5)penalty+=run-2}
+for(let c=0;c<size;c++){let run=1;for(let r=1;r<size;r++){if(masked[r][c]===masked[r-1][c])run++;else{if(run>=5)penalty+=run-2;run=1}}if(run>=5)penalty+=run-2}
+if(penalty<bestScore){bestScore=penalty;bestMask=m}}
+
+const finalMatrix=applyMask(bestMask);
+const fi=formatInfo[ec][bestMask];
+
+// Place format info
+function placeFormat(bits){
+for(let i=0;i<6;i++)finalMatrix[8][i]=(bits>>(14-i)&1)?1:2;
+finalMatrix[8][7]=(bits>>8&1)?1:2;
+finalMatrix[8][8]=(bits>>7&1)?1:2;
+finalMatrix[7][8]=(bits>>6&1)?1:2;
+for(let i=0;i<6;i++)finalMatrix[5-i][8]=(bits>>(5-i)&1)?1:2;
+for(let i=0;i<8;i++)finalMatrix[size-1-i][8]=(bits>>(i)&1)?1:2;
+for(let i=0;i<7;i++)finalMatrix[8][size-7+i]=(bits>>(14-i)&1)?1:2}
+placeFormat(fi);
+
+return{matrix:finalMatrix,size,version}}
+
+function renderToCanvas(matrix,size,modSize,fg,bg){
+const quiet=4;
+const total=size+quiet*2;
+const canvas=document.createElement('canvas');
+canvas.width=canvas.height=total*modSize;
+const ctx=canvas.getContext('2d');
+ctx.fillStyle=bg;ctx.fillRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle=fg;
+for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+if(matrix[r][c]===1)ctx.fillRect((c+quiet)*modSize,(r+quiet)*modSize,modSize,modSize)}
+return canvas}
+
+function renderToSVG(matrix,size,modSize,fg,bg){
+const quiet=4;const total=size+quiet*2;const px=total*modSize;
+let svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${px} ${px}" width="${px}" height="${px}">`;
+svg+=`<rect width="${px}" height="${px}" fill="${bg}"/>`;
+for(let r=0;r<size;r++)for(let c=0;c<size;c++){
+if(matrix[r][c]===1)svg+=`<rect x="${(c+quiet)*modSize}" y="${(r+quiet)*modSize}" width="${modSize}" height="${modSize}" fill="${fg}"/>`}
+svg+='</svg>';return svg}
+
+return{generate:generateMatrix,renderCanvas:renderToCanvas,renderSVG:renderToSVG}
+})();
+
+let lastResult=null;
+function generate(){
+const text=document.getElementById('content').value.trim();
+const ec=document.getElementById('ecLevel').value;
+const modSize=parseInt(document.getElementById('moduleSize').value)||8;
+const fg=document.getElementById('fgColor').value;
+const bg=document.getElementById('bgColor').value;
+const fmt=document.getElementById('format').value;
+document.getElementById('fgHex').textContent=fg.toUpperCase();
+document.getElementById('bgHex').textContent=bg.toUpperCase();
+if(!text){document.getElementById('qr-preview').innerHTML='<div class="placeholder">Enter content to generate QR code</div>';return}
+const result=QR.generate(text,ec);
+if(!result){document.getElementById('qr-preview').innerHTML='<div class="placeholder">Content too long. Try shorter text or lower error correction.</div>';return}
+lastResult={result,modSize,fg,bg,fmt,text};
+const preview=document.getElementById('qr-preview');
+if(fmt==='svg'){
+const svg=QR.renderSVG(result.matrix,result.size,modSize,fg,bg);
+preview.innerHTML=svg;
+const svgEl=preview.querySelector('svg');
+svgEl.style.maxWidth='300px';svgEl.style.height='auto';
+}else{
+const canvas=QR.renderCanvas(result.matrix,result.size,modSize,fg,bg);
+preview.innerHTML='';
+canvas.style.maxWidth='300px';canvas.style.height='auto';
+canvas.style.borderRadius='8px';
+preview.appendChild(canvas)}}
+
+function download(){
+if(!lastResult)return;
+const{result,modSize,fg,bg,fmt}=lastResult;
+if(fmt==='svg'){
+const svg=QR.renderSVG(result.matrix,result.size,modSize,fg,bg);
+const blob=new Blob([svg],{type:'image/svg+xml'});
+const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qr-code.svg';a.click()
+}else{
+const canvas=QR.renderCanvas(result.matrix,result.size,modSize,fg,bg);
+const a=document.createElement('a');a.href=canvas.toDataURL('image/png');a.download='qr-code.png';a.click()}}
+
+async function copyImage(){
+if(!lastResult||lastResult.fmt==='svg')return;
+const canvas=QR.renderCanvas(lastResult.result.matrix,lastResult.result.size,lastResult.modSize,lastResult.fg,lastResult.bg);
+try{await navigator.clipboard.write([new ClipboardItem({'image/png':new Promise(r=>canvas.toBlob(r,'image/png'))})]);
+showToast('Copied to clipboard!')}catch(e){showToast('Copy failed — try downloading instead')}}
+
+function shareLink(){
+if(!lastResult)return;
+const url=new URL(location.href);url.searchParams.set('t',lastResult.text);
+url.searchParams.set('ec',document.getElementById('ecLevel').value);
+navigator.clipboard.writeText(url.toString()).then(()=>showToast('Share link copied!')).catch(()=>showToast('Failed to copy'))}
+
+function showToast(msg){
+const t=document.createElement('div');
+t.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:10px 20px;border-radius:8px;font-size:13px;z-index:999';
+t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2000)}
+
+function setSize(s){
+document.getElementById('moduleSize').value=s;
+document.querySelectorAll('.size-presets button').forEach(b=>b.classList.remove('active'));
+event.target.classList.add('active');generate()}
+
+// Load from URL params
+const params=new URLSearchParams(location.search);
+if(params.get('t'))document.getElementById('content').value=params.get('t');
+if(params.get('ec'))document.getElementById('ecLevel').value=params.get('ec');
+
+// Debounced generation
+let debounce;
+document.getElementById('content').addEventListener('input',()=>{clearTimeout(debounce);debounce=setTimeout(generate,300)});
+['ecLevel','moduleSize','fgColor','bgColor','format'].forEach(id=>{
+document.getElementById(id).addEventListener('change',generate)});
+
+generate();
+</script>
+</body>
+</html>
